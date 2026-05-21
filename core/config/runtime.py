@@ -39,8 +39,8 @@ LMS_HTTP_TIMEOUT_SECONDS = float(os.getenv("LMS_HTTP_TIMEOUT_SECONDS", "10"))
 # Expense / Scorecard predicate-planner agents:
 #   "stub" — SQLite :memory: loaded from tests/{report,output}.xlsx
 #   "sql"  — pyodbc → Azure SQL (UserExpenses / UserScoreboard tables)
-EXPENSE_DATA_SOURCE_KIND   = os.getenv("EXPENSE_DATA_SOURCE_KIND",   "stub").lower()
-SCORECARD_DATA_SOURCE_KIND = os.getenv("SCORECARD_DATA_SOURCE_KIND", "stub").lower()
+EXPENSE_DATA_SOURCE_KIND   = os.getenv("EXPENSE_DATA_SOURCE_KIND",   "sql").lower()
+SCORECARD_DATA_SOURCE_KIND = os.getenv("SCORECARD_DATA_SOURCE_KIND", "sql").lower()
 
 # Planner thresholds (shared across analytical agents).
 PLANNER_CONFIDENCE_THRESHOLD = float(os.getenv("PLANNER_CONFIDENCE_THRESHOLD", "0.6"))

@@ -177,6 +177,10 @@ export interface ChatRequest {
   rank_name: string;
   /** User GUI / Employee ID — mandatory. Drives Expense / Scorecard RLS. */
   gui: string;
+  /** User country (full name) — mandatory. Drives location-aware personalisation. */
+  location: string;
+  /** User service line — mandatory. Drives service-line-aware personalisation. */
+  service_line: string;
 }
 
 /** Request body for POST /chat/edit. */
@@ -197,6 +201,10 @@ export interface EditRequest {
   rank_name: string;
   /** User GUI / Employee ID — mandatory. */
   gui: string;
+  /** User country (full name) — mandatory. */
+  location: string;
+  /** User service line — mandatory. */
+  service_line: string;
 }
 
 /** Request body for POST /chat/regenerate. */

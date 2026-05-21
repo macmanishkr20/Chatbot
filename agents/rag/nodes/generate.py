@@ -410,25 +410,142 @@ async def _generate_response(
             events, is_free_form, rewritten_query, sub_function
         )
 
-        # ── Rank-aware personalisation ──
-        # Append a <user_context> block to the system prompt so the LLM can
-        # tailor tone, policy limits, and responsibilities to the user's role.
-        # Only injected for free-form responses (structured JSON responses are
-        # consumed by the frontend renderer and must not have extra prose).
+        # ── Rank-, location- and service-line-aware personalisation ──
+        # Append a <user_context> block to the system prompt and a tail
+        # reminder on the user message so the LLM personalises the opening
+        # summary WITHOUT narrowing the body. Only injected for free-form
+        # responses (structured JSON responses are consumed by the frontend
+        # renderer and must not have extra prose).
         rank_info = state.get("rank_info")
-        if rank_info and is_free_form:
-            rank_name = rank_info.get("rank_name", "")
+        location = (state.get("location") or "").strip()
+        service_line_raw = (state.get("service_line") or "").strip()
+        # "Unknown" is the explicit-no-value sentinel — treat it like missing
+        # so the prompt instructs the LLM to ASK rather than guess.
+        service_line = "" if service_line_raw.lower() == "unknown" else service_line_raw
+        service_line_known = bool(service_line)
+        if is_free_form and (rank_info or location or service_line_raw):
+            rank_name = (rank_info or {}).get("rank_name", "") if rank_info else ""
+            who = f"a {rank_name}" if rank_name else "a user at this rank"
+            where = f"based in {location}" if location else "based in this country"
+            within = f"in the {service_line} service line" if service_line_known else ""
+            persona = " ".join(p for p in [who, where, within] if p)
+
+            ctx_lines = ["<user_context>"]
             if rank_name:
-                system_template = system_template + (
-                    f"\n\n<user_context>\n"
-                    f"The user's organisational role is: {rank_name}. "
-                    f"Where it is relevant to the question, frame your answer "
-                    f"appropriately for someone at the {rank_name} level — for example, "
-                    f"referencing policy limits, approval thresholds, or responsibilities "
-                    f"that apply to their grade. Do not over-emphasise rank when it is "
-                    f"not relevant to the question.\n"
-                    f"</user_context>"
-                )
+                ctx_lines.append(f"- Organisational role: {rank_name}")
+            if location:
+                ctx_lines.append(f"- Country / location: {location}")
+            if service_line_known:
+                ctx_lines.append(f"- Service line: {service_line}")
+            else:
+                ctx_lines.append("- Service line: UNKNOWN (not provided)")
+            ctx_lines.append(
+                "PERSONALISATION RULE — read carefully:\n\n"
+                "When the retrieved policy varies by rank, country, or service "
+                "line AND the user's specific entitlement differs from the "
+                "general rule, OPEN your answer with a short friendly "
+                "personalised acknowledgment in natural prose (1 sentence, "
+                "vary the phrasing — examples: \"Here's how this applies to "
+                f"you specifically:\", \"For your situation as {persona}:\", "
+                f"\"In your case as {persona}, the specifics are:\"). Do NOT "
+                "use the rubber-stamp header \"**What applies to you as per "
+                "your rank and location:**\" — pick a natural opener instead.\n\n"
+                "Immediately follow that opener with 2-4 point-wise bullets "
+                f"listing the user-specific facts for {persona}, each with "
+                "inline [N] citations. Keep bullets concise and concrete — "
+                "no fluff.\n\n"
+                "FOLLOW-UP TURN AWARENESS:\n"
+                "  Look at the conversation history. If a PRIOR assistant "
+                "turn already opened with a personalised acknowledgment for "
+                "this user, the persona is already established — DO NOT "
+                "repeat that opener pattern. Instead:\n"
+                "    • If the current question's answer genuinely differs "
+                "for this user, weave the personalised detail INLINE in 1 "
+                "natural sentence where it fits (e.g. \"In your case, that "
+                "means…\" / \"For you, this works out to…\"). No separate "
+                "opener-plus-bullets block.\n"
+                "    • If the current question is universal or doesn't "
+                "depend on the user's persona, answer conversationally with "
+                "no personalisation at all. Don't restate role/country/SL "
+                "just to fill space.\n"
+                "  Reserve the full opener-plus-bullets pattern for the "
+                "FIRST personalised turn of the conversation, or when the "
+                "user explicitly asks about their own entitlements.\n\n"
+                "SERVICE-LINE DISAMBIGUATION:\n"
+                "  If the policy clearly differentiates by service line "
+                "(e.g. professional qualification membership reimbursement, "
+                "service-line-specific training budgets, SL-specific approval "
+                "thresholds) AND the user's service line is UNKNOWN, do NOT "
+                "guess. Instead, reply with a short clarifying question asking "
+                "the user to specify their service line (Tax, Assurance, "
+                "Consulting, Strategy & Transactions, or Core Business Services) "
+                "before answering. Skip the personalised opener in that case.\n"
+                "  If the policy does NOT differentiate by service line, ignore "
+                "the unknown service line and answer normally.\n\n"
+                "Then present the COMPLETE policy body as if NO user_context "
+                "existed. The user_context personalises ONLY the opener — "
+                "it MUST NOT narrow, filter, or scope the body.\n\n"
+                "── WRONG vs CORRECT ──\n\n"
+                "WRONG (do NOT do this):\n"
+                "  Body lists only UAE entitlements because the user is in UAE.\n"
+                "  Body skips Kuwait / Egypt / Jordan / Lebanon / GCC because "
+                "the user isn't there.\n"
+                "  Body covers only Manager-tier rules because the user is a Manager.\n"
+                "  Body covers only the Tax service line because the user is in Tax.\n\n"
+                "CORRECT:\n"
+                "  Body enumerates EVERY country / region the documents describe "
+                "(e.g. GCC, Kuwait, Egypt, Jordan, Lebanon, UAE) — each with its "
+                "own sub-heading and entitlements.\n"
+                "  Body enumerates EVERY rank tier (SL Below Manager, SL Manager "
+                "and Above, CBS Below Assistant Director, CBS Assistant Director "
+                "and Above, etc.) for EACH country.\n"
+                "  Body enumerates EVERY service line the documents describe "
+                "(Tax, Assurance, Consulting, SaT, CBS) when the policy varies "
+                "by service line.\n"
+                "  Body covers EVERY special case (disability cards, tenure-based "
+                "rules, maternity accrual, probation, pro-rata joiners, etc.).\n"
+                "  Breadth + depth = what you would produce with NO user_context.\n"
+                "  Personalisation appears ONLY in the opener, not the body.\n\n"
+                "Do NOT repeat the personalised opener at the end of the answer. "
+                "End on the substantive answer — no sycophantic closers like "
+                "\"feel free to ask\", \"let me know if you need\", or \"happy to "
+                "help\". Only ask a follow-up when genuinely needed for "
+                "disambiguation.\n\n"
+                "If the documents do not differentiate by rank, country, or "
+                "service line, OMIT the personalised opener entirely (do not "
+                "invent or generalise) and present the full policy as normal."
+            )
+            ctx_lines.append("</user_context>")
+            system_template = system_template + "\n\n" + "\n".join(ctx_lines)
+
+            # Tail reminder appended to the user message — placed AFTER the
+            # documents and question so it acts as a final formatting
+            # instruction. Imperative-rule fixes alone weren't holding;
+            # this reinforces the additive-overlay semantics at the position
+            # the LLM weighs most.
+            sl_note = (
+                f" Service line: {service_line}." if service_line_known
+                else " Service line: UNKNOWN — if the policy varies by service "
+                     "line, ASK the user to specify before answering."
+            )
+            user_template = user_template + (
+                "\n\n<personalisation_reminder>\n"
+                f"User personalisation: {persona}.{sl_note}\n"
+                "Open with a friendly personalised acknowledgment + 2-4 "
+                "point-wise bullets ONLY on the first personalised turn "
+                "(check history — if a prior assistant turn already opened "
+                "that way, weave persona-relevant details inline this turn "
+                "instead, or skip personalisation entirely if the question "
+                "doesn't depend on it). Do NOT use the rubber-stamp "
+                "\"**What applies to you as per your rank and location:**\" "
+                "header. The main policy body that follows MUST cover every "
+                "country / region, every rank tier, and every service line "
+                "described in the documents — exactly as you would answer "
+                "if no personalisation existed. Do NOT narrow the body to "
+                "the user's country, rank, or service line. No sycophantic "
+                "closers.\n"
+                "</personalisation_reminder>"
+            )
 
         messages = _create_message_structure(
             system_template, user_template, llm_model,

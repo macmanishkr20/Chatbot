@@ -72,15 +72,13 @@ async def expense_planner_node(state: RAGState) -> dict[str, Any]:
             plan = _low_confidence_plan("empty input")
         else:
             try:
-                system_prompt = EXPENSE_PLANNER_SYSTEM_PROMPT.format(
-                    schema_block=EXPENSE_SCHEMA.render_for_prompt(),
-                )
+                schema_block = EXPENSE_SCHEMA.render_for_prompt()
                 prompt = ChatPromptTemplate.from_messages([
-                    ("system", system_prompt),
+                    ("system", EXPENSE_PLANNER_SYSTEM_PROMPT),
                     ("human", expense_planner_user_template(user_input)),
                 ])
                 chain = prompt | _get_planner_llm().with_structured_output(QueryPlan)
-                plan = await chain.ainvoke({})
+                plan = await chain.ainvoke({"schema_block": schema_block})
             except Exception as exc:
                 logger.warning("expense planner LLM failed: %s — clarifying", exc)
                 plan = _low_confidence_plan(f"llm_error:{type(exc).__name__}")

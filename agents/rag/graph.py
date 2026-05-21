@@ -6,7 +6,7 @@ Flow:
     → (multi-function? → planner → parallel_search → synthesize)
     → generate → persist → summarize → save_memory → END
 
-  The generation model self-assesses relevance via [NO_ANSWER] (Claude-style)
+  The generation model self-assesses relevance via [NO_ANSWER] (Enterprise chatbot-style)
   — no separate grader step.
 
 Checkpointer: AsyncAzureSQLCheckpointSaver — per-thread conversation state.

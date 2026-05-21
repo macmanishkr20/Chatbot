@@ -1,5 +1,5 @@
 """
-Conversation history & management endpoints (Claude-parity):
+Conversation history & management endpoints (Enterprise chatbot-parity):
 
   GET    /conversations/{user_id}                       — list user conversations
   GET    /conversations/{user_id}/{chat_id}/messages    — fetch messages in a conversation

@@ -59,6 +59,10 @@ export class ChatService {
   readonly rankName = computed(() => this.auth.userRankName());
   /** Current GUI / Employee ID — mandatory on every chat request. */
   readonly gui = computed(() => this.auth.userGui());
+  /** Current location (country) — mandatory on every chat request. */
+  readonly location = computed(() => this.auth.userLocation());
+  /** Current service line — mandatory on every chat request. */
+  readonly serviceLine = computed(() => this.auth.userServiceLine());
 
   /** Loading state for conversation list. */
   readonly conversationsLoading = signal(false);
@@ -167,6 +171,8 @@ export class ChatService {
       rank_code: this.rankCode(),
       rank_name: this.rankName(),
       gui: this.gui(),
+      location: this.location(),
+      service_line: this.serviceLine(),
     });
   }
 
@@ -217,6 +223,8 @@ export class ChatService {
       rank_code: this.rankCode(),
       rank_name: this.rankName(),
       gui: this.gui(),
+      location: this.location(),
+      service_line: this.serviceLine(),
     });
   }
 
@@ -396,6 +404,8 @@ export class ChatService {
       rank_code: number;
       rank_name: string;
       gui: string;
+      location: string;
+      service_line: string;
     },
     editBody?: {
       user_id: string;
@@ -412,6 +422,8 @@ export class ChatService {
       rank_code: number;
       rank_name: string;
       gui: string;
+      location: string;
+      service_line: string;
     },
     regenBody?: {
       user_id: string;
@@ -658,7 +670,7 @@ export class ChatService {
     if (this.contentQueue) {
       // Adaptive pacing: keep visible motion but minimise perceived lag.
       // Aggressively catch up when the buffer grows so we stay near the
-      // backend's stream rate (Claude-style).
+      // backend's stream rate (Enterprise chatbot-style).
       const delay = this.contentQueue.length > 200 ? 0
                   : this.contentQueue.length > 80  ? 8
                   : this.contentQueue.length > 30  ? 16

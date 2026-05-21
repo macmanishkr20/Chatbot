@@ -48,6 +48,8 @@ def _build_app_query(state: RAGState) -> ApplicationChatQuery:
         rank_code=state.get("rank_code") or 0,
         rank_name=state.get("rank_name") or "Staff",
         gui=state.get("gui") or "UNKNOWN",
+        location=state.get("location") or "Unknown",
+        service_line=state.get("service_line") or "Unknown",
     )
 
 

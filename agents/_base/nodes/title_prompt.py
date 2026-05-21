@@ -1,7 +1,7 @@
 """
 Conversation-title generation prompt.
 
-Used by graph/nodes/title_node.py to produce a short Claude/ChatGPT-style
+Used by graph/nodes/title_node.py to produce a short Enterprise chatbot-style
 title from the first user/assistant exchange.
 """
 

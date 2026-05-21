@@ -1,6 +1,6 @@
 """
 Title generation utility — produces a short conversation title from the
-first user message and AI response, matching the Claude/ChatGPT UX pattern.
+first user message and AI response, matching the Enterprise chatbot UX pattern.
 
 This is NOT a graph node; it's called from persist_node when a new
 conversation is created.

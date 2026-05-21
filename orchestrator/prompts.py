@@ -139,6 +139,19 @@ SCORECARD:
   - "Show me my scorecard" → scorecard_agent
   - "Top 5 by ANSR/GTER ratio" → scorecard_agent
 
+HYPOTHETICAL VALUES vs LIVE DATA:
+  - "NSR = 100, EAF = 2%" (user provides values manually) → rag_graph
+    (user is applying a formula or definition from the conversation)
+  - "What is my GTER?" / "show my scorecard" → scorecard_agent
+    (user wants live system look-up of their actual data)
+  - "If expenses are 40 and NSR is 100…" → rag_graph
+    (hypothetical scenario applying a documented formula)
+  Rule: When the user provides manual / hypothetical numerical inputs
+  (NOT asking the system to look up their actual data), route to
+  rag_graph. This is especially true when the conversation context is
+  about formulas, definitions, or calculations discussed previously.
+  The scorecard_agent and expense_agent are for LIVE DATA queries only.
+
 Rule of thumb: if the answer requires reading a live PERSONAL or
 TRANSACTIONAL record → specialist agent. If the answer is a
 DEFINITION / POLICY / PROCESS (same for every employee at this rank) →
@@ -377,6 +390,18 @@ FEW_SHOT_EXAMPLES = """\
 <user>Top 5 employees by ANSR/GTER ratio</user>
 <decision>scorecard_agent</decision>
 <reasoning>Rank by KPI — live UserScoreboard query.</reasoning>
+</example>
+
+<example>
+<user>NSR = 100, EAF = 2%</user>
+<decision>rag_graph</decision>
+<reasoning>User is providing hypothetical values to apply a formula discussed earlier in the conversation — not requesting live scorecard data. Continue in rag_graph.</reasoning>
+</example>
+
+<example>
+<user>If my expenses are 40 and NSR is 100, what is my engagement margin?</user>
+<decision>rag_graph</decision>
+<reasoning>User asks a formula-based calculation question with hypothetical values — this requires the documented formula definition from knowledge base, not live data.</reasoning>
 </example>
 
 </few_shot_examples>

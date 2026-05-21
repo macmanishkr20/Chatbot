@@ -92,6 +92,8 @@ async def chat_api(
         current_state["rank_code"] = query.rank_code
         current_state["rank_name"] = query.rank_name
         current_state["gui"] = query.gui
+        current_state["location"] = query.location
+        current_state["service_line"] = query.service_line
 
         # If the previous turn failed to find an answer (error_info set or
         # AI responded with "select the specific function"), clear the stale
@@ -161,7 +163,7 @@ async def regenerate_chat(
     request: Request,
     body: RegenerateRequest,
 ):
-    """Re-run the last turn in a conversation — same UX as Claude's 'Retry'.
+    """Re-run the last turn in a conversation — same UX as Enterprise chatbot's 'Retry'.
 
     Fetches the last user message from SQL, rebuilds the state,
     and streams a fresh response.
@@ -227,7 +229,7 @@ async def edit_message(
 ):
     """Edit a message mid-thread and re-run the graph from that point.
 
-    This is the Claude/ChatGPT "edit" feature. When a user edits a prior
+    This is the Enterprise chatbot "edit" feature. When a user edits a prior
     message, everything after that message is discarded (branch) and the
     graph re-runs with the edited text.
 
@@ -288,6 +290,8 @@ async def edit_message(
             "rank_name": body.rank_name,
             "rank_info": edit_rank_info,
             "gui": body.gui,
+            "location": body.location,
+            "service_line": body.service_line,
             # Ensure transient fields are reset just like a normal graph entry.
             "events": [],
             "error_info": None,
@@ -376,6 +380,8 @@ async def edit_message(
         "rank_code": body.rank_code,
         "rank_name": body.rank_name,
         "rank_info": edit_rank_info,
+        "location": body.location,
+        "service_line": body.service_line,
         # Reset all transient fields
         "events": [],
         "error_info": None,

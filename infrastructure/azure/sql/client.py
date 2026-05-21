@@ -474,7 +474,7 @@ class SQLChatClient:
 
         return await asyncio.to_thread(_run)
 
-    # ── Conversation Management (Claude-parity features) ──
+    # ── Conversation Management (Enterprise chatbot-parity features) ──
 
     async def soft_delete_conversation(self, conversation_id: int, user_id: str) -> bool:
         """Soft-delete a conversation (sets IsDeleted=1). Returns True on success."""
@@ -678,4 +678,6 @@ def _row_to_message_dict(row: dict, query=None) -> dict:
         "rank_code": (query.rank_code if query else 0),
         "rank_name": (query.rank_name if query else "unknown"),
         "gui": (query.gui if query else "UNKNOWN"),
+        "location": (query.location if query else "Unknown"),
+        "service_line": (query.service_line if query else "Unknown"),
     }

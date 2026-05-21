@@ -65,6 +65,16 @@ class UserChatQuery(BaseModel):
     #   otherwise              → may only query their own GUI (auto-injected)
     gui: str = Field(..., min_length=1, max_length=64, description="User's GUI / Employee ID")
 
+    # User's country (full name, e.g. "United Arab Emirates"). MANDATORY.
+    # Used by the RAG generate node to add a "What applies to YOU" section
+    # to policy answers when the policy varies by country.
+    location: str = Field(..., min_length=1, max_length=128, description="User's country (full name)")
+
+    # User's service line (e.g. Tax, Assurance, Consulting, SaT, CBS). MANDATORY.
+    # Used by the RAG generate node to personalise policy answers that vary by
+    # service line (e.g. professional qualification membership reimbursement).
+    service_line: str = Field(..., min_length=1, max_length=64, description="User's service line")
+
     # Filters
     function: List[str] = []
     sub_function: List[str] = []
@@ -102,7 +112,7 @@ class EventchatMessage(ApplicationChatQuery):
 ConversationChatMessage = EventchatMessage
 
 
-# ── New request models (Claude-parity features) ──
+# ── New request models (Enterprise chatbot-parity features) ──
 
 class RegenerateRequest(BaseModel):
     """Request body for POST /chat/regenerate — re-run the last turn."""
@@ -177,6 +187,8 @@ class EditMessageRequest(BaseModel):
     rank_code: int = Field(..., description="User's rank code; must exist in core.rbac.RANKS")
     rank_name: str = Field(..., min_length=1, max_length=64)
     gui: str = Field(..., min_length=1, max_length=64, description="User's GUI / Employee ID")
+    location: str = Field(..., min_length=1, max_length=128, description="User's country (full name)")
+    service_line: str = Field(..., min_length=1, max_length=64, description="User's service line")
 
 
 

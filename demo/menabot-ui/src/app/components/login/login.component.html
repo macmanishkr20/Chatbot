@@ -58,6 +58,36 @@
         />
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="location">Location (Country)</label>
+        <input
+          id="location"
+          type="text"
+          class="form-input"
+          placeholder="United Arab Emirates"
+          [ngModel]="location()"
+          (ngModelChange)="location.set($event); error.set('')"
+          name="location"
+          autocomplete="country-name"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="serviceLine">Service Line</label>
+        <select
+          id="serviceLine"
+          class="form-input"
+          name="serviceLine"
+          [ngModel]="serviceLine()"
+          (ngModelChange)="serviceLine.set($event); error.set('')"
+        >
+          <option value="" disabled>Select your service line</option>
+          @for (sl of serviceLines; track sl) {
+            <option [value]="sl">{{ sl }}</option>
+          }
+        </select>
+      </div>
+
       <button type="submit" class="login-btn">
         <span>Sign in</span>
         <span class="mat-icon" style="font-size: 18px;">arrow_forward</span>

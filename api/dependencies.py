@@ -90,6 +90,10 @@ async def _build_initial_state(query: UserChatQuery) -> dict:
         "rank_info": rank_info,
         # ── User GUI (Employee ID) — drives Expense/Scorecard row-level security ──
         "gui": query.gui,
+        # ── Country — drives location-aware personalisation in RAG generate ──
+        "location": query.location,
+        # ── Service line — drives service-line-aware personalisation ──
+        "service_line": query.service_line,
     }
 
 

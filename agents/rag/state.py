@@ -44,6 +44,17 @@ class RAGState(TypedDict, total=False):
     rank_name: str | None
     rank_info: dict | None
 
+    # User's country (full name, e.g. "United Arab Emirates"). Mandatory in
+    # incoming requests; passed to the RAG generate node so policy answers
+    # can include a "What applies to YOU" section when the policy differs
+    # by country.
+    location: str | None
+
+    # User's service line (e.g. Tax, Assurance, Consulting). Mirrors location;
+    # passed to the RAG generate node for service-line-specific personalisation
+    # (e.g. PQ membership reimbursement varies by service line).
+    service_line: str | None
+
     # ── Document → QA fallback (graph-level retry) ──
     needs_doc_fallback: bool       # trigger retry with qa_pair after no-answer generation
     doc_fallback_attempted: bool   # prevent infinite fallback loop

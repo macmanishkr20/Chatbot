@@ -2,7 +2,7 @@
 Context window management — prevents token-exceeded errors as
 conversations grow.
 
-Strategy (same pattern used by Claude / ChatGPT):
+Strategy (same pattern used by Enterprise chatbots):
 
   ┌──────────────────────────────────────────────┐
   │  [summary of older messages]                 │ ← condensed

@@ -55,7 +55,7 @@ async def summarize_node(state: RAGState) -> dict:
     """Summarize older messages when context grows too large.
 
     Fail-open: if anything goes wrong, returns {} and the conversation
-    continues with full history (same as Claude's behavior — never lose
+    continues with full history (same as Enterprise chatbot's behavior — never lose
     context, just accept higher token usage as a fallback).
     """
     with get_tracer_span("summarize_node"):
