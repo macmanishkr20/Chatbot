@@ -191,6 +191,11 @@ class EditMessageRequest(BaseModel):
     service_line: str = Field(..., min_length=1, max_length=64, description="User's service line")
 
 
+class TogglePinRequest(BaseModel):
+    """Request body for PATCH /conversations/{user_id}/{chat_id}/toggle-pin."""
+    user_id: str
+    chat_id: int
+    is_pinned: bool
 
 
 
