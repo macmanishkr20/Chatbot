@@ -75,6 +75,12 @@ class UserChatQuery(BaseModel):
     # service line (e.g. professional qualification membership reimbursement).
     service_line: str = Field(..., min_length=1, max_length=64, description="User's service line")
 
+    # Optional soft hint from the UI agent-tab selector. When set, the supervisor
+    # treats it as a strong prior but may still override if the query is clearly
+    # out of that agent's domain. Null/None = current auto-routing behaviour.
+    # Valid values: "rag" | "lms" | "expense" | "scorecard" | None.
+    preferred_agent: Optional[str] = Field(None, max_length=32, description="UI tab hint for routing")
+
     # Filters
     function: List[str] = []
     sub_function: List[str] = []
@@ -189,6 +195,7 @@ class EditMessageRequest(BaseModel):
     gui: str = Field(..., min_length=1, max_length=64, description="User's GUI / Employee ID")
     location: str = Field(..., min_length=1, max_length=128, description="User's country (full name)")
     service_line: str = Field(..., min_length=1, max_length=64, description="User's service line")
+    preferred_agent: Optional[str] = Field(None, max_length=32, description="UI tab hint for routing")
 
 
 class TogglePinRequest(BaseModel):
@@ -196,7 +203,6 @@ class TogglePinRequest(BaseModel):
     user_id: str
     chat_id: int
     is_pinned: bool
-
 
 
 

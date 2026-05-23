@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../services/chat.service';
 import { Conversation } from '../../models/chat.models';
+import { AGENTS, AgentInfo, AgentKey } from '../../models/agent.models';
 
 const PINNED_KEY = 'menabot_pinned_conversations';
 
@@ -22,6 +23,29 @@ export class SidebarComponent implements OnInit {
 
   /** Collapsible state for Conversations section */
   conversationsExpanded = signal(true);
+
+  /** Collapsible state for Agents section */
+  agentsExpanded = signal(true);
+
+  /** Static registry of agent tabs (Auto + 4 routable agents). */
+  readonly agents: readonly AgentInfo[] = AGENTS;
+
+  selectAgent(key: AgentKey): void {
+    this.chat.selectedAgent.set(key);
+  }
+
+  isAgentSelected(key: AgentKey): boolean {
+    return this.chat.selectedAgent() === key;
+  }
+
+  /** True when the supervisor routed the last turn to this agent. */
+  isAgentActive(key: AgentKey): boolean {
+    return this.chat.activeAgent() === key;
+  }
+
+  toggleAgents(): void {
+    this.agentsExpanded.update(v => !v);
+  }
 
   /** Set of pinned conversation IDs (persisted in localStorage) */
   pinnedIds = signal<Set<number>>(new Set());

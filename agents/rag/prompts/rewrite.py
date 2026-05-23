@@ -38,6 +38,15 @@ filter expression under any circumstances. Build filters only from the
 attributes listed in the Data Source below.
 </important>
 
+<synonym_expansion>
+When the user query uses a colloquial term that the indexed documents
+refer to by a different canonical name, the rewritten "query" string
+MUST include BOTH the user's term AND the canonical term so vector
+search hits the right chunk. Known mappings:
+  - "per diem" / "perdiem" / "DA"  ↔  "Daily Allowance"
+Apply additively (don't drop the user's term) and keep it brief.
+</synonym_expansion>
+
 <output_format>
 Return a JSON object ONLY — no markdown, no code fences, no explanation:
 {
@@ -172,6 +181,16 @@ Assistant: The BRIDGE request workflow has five stages …
 <structured_request>
 {
     "query": "TME event vendor sourcing ownership",
+    "filter": "NO_FILTER"
+}
+</structured_request>
+</example>
+
+<example title="synonym expansion — per diem ↔ Daily Allowance">
+<user_query>Per Diem limits</user_query>
+<structured_request>
+{
+    "query": "Per Diem (Daily Allowance) limits and amounts",
     "filter": "NO_FILTER"
 }
 </structured_request>

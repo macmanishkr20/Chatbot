@@ -94,6 +94,7 @@ async def chat_api(
         current_state["gui"] = query.gui
         current_state["location"] = query.location
         current_state["service_line"] = query.service_line
+        current_state["preferred_agent"] = query.preferred_agent
 
         # If the previous turn failed to find an answer (error_info set or
         # AI responded with "select the specific function"), clear the stale
@@ -292,6 +293,7 @@ async def edit_message(
             "gui": body.gui,
             "location": body.location,
             "service_line": body.service_line,
+            "preferred_agent": body.preferred_agent,
             # Ensure transient fields are reset just like a normal graph entry.
             "events": [],
             "error_info": None,
@@ -382,6 +384,7 @@ async def edit_message(
         "rank_info": edit_rank_info,
         "location": body.location,
         "service_line": body.service_line,
+        "preferred_agent": body.preferred_agent,
         # Reset all transient fields
         "events": [],
         "error_info": None,

@@ -55,6 +55,11 @@ class RAGState(TypedDict, total=False):
     # (e.g. PQ membership reimbursement varies by service line).
     service_line: str | None
 
+    # Optional soft hint from the UI agent-tab selector (Auto / RAG / LMS /
+    # Expense / Scorecard). Read by the supervisor as a strong prior; if null
+    # the supervisor falls back to its normal LLM-only routing.
+    preferred_agent: str | None
+
     # ── Document → QA fallback (graph-level retry) ──
     needs_doc_fallback: bool       # trigger retry with qa_pair after no-answer generation
     doc_fallback_attempted: bool   # prevent infinite fallback loop

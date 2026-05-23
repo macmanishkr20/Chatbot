@@ -21,6 +21,22 @@ from core.telemetry import get_tracer_span
 logger = logging.getLogger(__name__)
 
 
+# Header lines added during ingestion that vary per function-tag of the same
+# underlying chunk (same chunk can be indexed under multiple functions).
+# Stripping them before dedup collapses cross-function duplicates that would
+# otherwise dilute the generator's context.
+_HEADER_PREFIXES = ("Document:", "Function:", "Sub-function:", "Section:")
+
+
+def _dedup_key(content: str, max_len: int = 200) -> str:
+    """Build a dedup key from the chunk body, ignoring metadata header lines."""
+    body_lines = [
+        ln for ln in (content or "").split("\n")
+        if ln and not ln.startswith(_HEADER_PREFIXES)
+    ]
+    return "\n".join(body_lines)[:max_len]
+
+
 async def synthesize_node(state: RAGState) -> dict:
     """Merge parallel_results into a single events list for generate_node.
 
@@ -75,11 +91,12 @@ async def synthesize_node(state: RAGState) -> dict:
                 if i < len(pr["events"]):
                     merged.append(pr["events"][i])
 
-        # Deduplicate by content (same content from different functions = keep first)
+        # Deduplicate by chunk body (ignore metadata header so the same chunk
+        # tagged under multiple functions collapses to one entry).
         seen_content: set = set()
         deduped: list = []
         for event in merged:
-            content_key = (event.get("content", ""))[:200]
+            content_key = _dedup_key(event.get("content", ""))
             if content_key and content_key in seen_content:
                 continue
             seen_content.add(content_key)

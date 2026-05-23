@@ -67,7 +67,21 @@ export interface DeepSearchEvent {
   icon?: string;
 }
 
-export type SSEEvent = ThoughtEvent | ContentEvent | DeepSearchEvent | FinalEvent;
+/** Emitted by the backend supervisor announcing which agent it routed to. */
+export interface RoutingDecisionEvent {
+  type: 'routing_decision';
+  /** UI agent key: 'rag' | 'lms' | 'expense' | 'scorecard' | 'respond' */
+  agent: string;
+  /** Raw backend node name (rag_graph, lms_agent, ...). */
+  raw: string;
+}
+
+export type SSEEvent =
+  | ThoughtEvent
+  | ContentEvent
+  | DeepSearchEvent
+  | RoutingDecisionEvent
+  | FinalEvent;
 
 /** Suggestive action button from the Supervisor. */
 export interface SuggestiveAction {
@@ -181,6 +195,8 @@ export interface ChatRequest {
   location: string;
   /** User service line — mandatory. Drives service-line-aware personalisation. */
   service_line: string;
+  /** Optional soft hint for the supervisor (UI agent-tab selection). null = auto. */
+  preferred_agent?: string | null;
 }
 
 /** Request body for POST /chat/edit. */
@@ -205,6 +221,8 @@ export interface EditRequest {
   location: string;
   /** User service line — mandatory. */
   service_line: string;
+  /** Optional soft hint for the supervisor (UI agent-tab selection). null = auto. */
+  preferred_agent?: string | null;
 }
 
 /** Request body for POST /chat/regenerate. */

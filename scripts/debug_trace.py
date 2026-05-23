@@ -15,7 +15,7 @@ for noisy in ("httpx", "httpcore", "azure", "openai", "urllib3"):
 from langchain_core.messages import HumanMessage
 from agents.rag.graph import build_rag_graph
 
-QUERY = "How to raise a BRIDGE request?"
+QUERY = os.environ.get("DEBUG_QUERY", "Per Diem limits")
 
 
 def _safe_print(obj, max_content=200):
@@ -75,7 +75,8 @@ async def main():
         "channel_type": 0,
     }
 
-    config = {"configurable": {"thread_id": "debug-trace-001"}}
+    import uuid
+    config = {"configurable": {"thread_id": f"debug-trace-{uuid.uuid4().hex[:8]}"}}
 
     print(f"\n{'='*70}")
     print(f"QUERY: {QUERY}")

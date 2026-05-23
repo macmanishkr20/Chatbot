@@ -8,10 +8,12 @@ import {
   DeepSearchEvent,
   DeepSearchStep,
   FinalEvent,
+  RoutingDecisionEvent,
   SSEEvent,
   SuggestiveAction,
   ThinkingStep,
 } from '../models/chat.models';
+import { AgentKey } from '../models/agent.models';
 
 /**
  * Central chat state manager using Angular 19 signals.
@@ -67,6 +69,20 @@ export class ChatService {
   /** Loading state for conversation list. */
   readonly conversationsLoading = signal(false);
 
+  /**
+   * Currently selected agent tab in the sidebar.
+   * 'auto' means no hint — supervisor auto-routes. Any other value is sent
+   * to the backend as `preferred_agent` and treated as a STRONG prior.
+   */
+  readonly selectedAgent = signal<AgentKey>('auto');
+
+  /**
+   * Agent the supervisor actually routed the most recent turn to.
+   * Driven by the `routing_decision` SSE event. Null until the first
+   * routing decision arrives for the current turn.
+   */
+  readonly activeAgent = signal<AgentKey | null>(null);
+
   /** Currently selected MENA function code (e.g. 'AWS', 'Talent'). */
   readonly selectedFunction = signal<string | null>(null);
 
@@ -110,6 +126,9 @@ export class ChatService {
     this.chipsHighlighted.set(true);
     this.functionPromptReason.set(null);
     this.pendingResendQuery = null;
+    this.activeAgent.set(null);
+    // Note: selectedAgent intentionally preserved across new chats so the
+    // user's tab choice is sticky (UX matches Slack-style sidebar tabs).
   }
 
   /** Called by the function-chips component when the user picks a chip. */
@@ -153,7 +172,11 @@ export class ChatService {
 
     this.messages.update(msgs => [...msgs, userMsg]);
 
+    // Reset active agent — will be re-populated by the next routing_decision event
+    this.activeAgent.set(null);
+
     const fn = this.selectedFunction();
+    const agent = this.selectedAgent();
     await this.streamResponse({
       input_type: 'ask',
       user_input: text.trim(),
@@ -173,6 +196,7 @@ export class ChatService {
       gui: this.gui(),
       location: this.location(),
       service_line: this.serviceLine(),
+      preferred_agent: agent === 'auto' ? null : agent,
     });
   }
 
@@ -206,7 +230,11 @@ export class ChatService {
     this.messages.set(kept);
     this.userMsgCounter = backendIndex + 1;
 
+    // Reset active agent — will be re-populated by routing_decision event
+    this.activeAgent.set(null);
+
     const fn = this.selectedFunction();
+    const agent = this.selectedAgent();
     await this.streamResponse(undefined, {
       user_id: this.userId(),
       chat_session_id: this.activeSessionId()!,
@@ -225,6 +253,7 @@ export class ChatService {
       gui: this.gui(),
       location: this.location(),
       service_line: this.serviceLine(),
+      preferred_agent: agent === 'auto' ? null : agent,
     });
   }
 
@@ -285,6 +314,7 @@ export class ChatService {
     this.activeSessionId.set(conv.ChatSessionId || String(conv.Id));
     this.messages.set([]);
     this.userMsgCounter = 0;
+    this.activeAgent.set(null);
 
     this.api.getMessages(this.userId(), conv.Id).subscribe({
       next: (res) => {
@@ -406,6 +436,7 @@ export class ChatService {
       gui: string;
       location: string;
       service_line: string;
+      preferred_agent: string | null;
     },
     editBody?: {
       user_id: string;
@@ -424,6 +455,7 @@ export class ChatService {
       gui: string;
       location: string;
       service_line: string;
+      preferred_agent: string | null;
     },
     regenBody?: {
       user_id: string;
@@ -532,6 +564,16 @@ export class ChatService {
             return { ...m, deepSearchSteps: steps, deepSearchCollapsed: false };
           })
         );
+        break;
+      }
+
+      case 'routing_decision': {
+        const rd = event as RoutingDecisionEvent;
+        // Only record actual agent routings — ignore RESPOND (direct supervisor reply)
+        const valid: AgentKey[] = ['rag', 'lms', 'expense', 'scorecard'];
+        if ((valid as string[]).includes(rd.agent)) {
+          this.activeAgent.set(rd.agent as AgentKey);
+        }
         break;
       }
 

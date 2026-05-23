@@ -123,6 +123,24 @@ async def _stream_graph(state: dict, config: dict, thread_id: str):
                     # completed update contains ai_content with the actual reply.
                     # Deliver it as a single content event via "updates" mode.
                     if node == "Supervisor":
+                        # ── Emit routing_decision so the UI can highlight the
+                        # actually-selected agent tab. Optional event — frontends
+                        # that don't listen for it ignore it.
+                        next_node = node_data.get("next")
+                        _AGENT_KEY_MAP = {
+                            "rag_graph": "rag",
+                            "lms_agent": "lms",
+                            "expense_agent": "expense",
+                            "scorecard_agent": "scorecard",
+                            "RESPOND": "respond",
+                        }
+                        if next_node:
+                            yield sse_format({
+                                "type": "routing_decision",
+                                "agent": _AGENT_KEY_MAP.get(next_node, next_node),
+                                "raw": next_node,
+                            })
+
                         respond_content = node_data.get("ai_content")
                         if respond_content:
                             yield sse_format({

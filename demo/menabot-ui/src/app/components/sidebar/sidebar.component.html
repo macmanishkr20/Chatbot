@@ -57,6 +57,41 @@
       </div>
     }
   </div>
+
+  <!-- ── Agents Section ── -->
+  <div class="section agents-section">
+    <button class="section-header" (click)="toggleAgents()">
+      <div class="section-header-left">
+        <span class="mat-icon section-icon">smart_toy</span>
+        <span>Agents</span>
+      </div>
+      <span
+        class="mat-icon section-chevron"
+        [class.expanded]="agentsExpanded()"
+      >expand_more</span>
+    </button>
+
+    @if (agentsExpanded()) {
+      <div class="agent-list">
+        @for (agent of agents; track agent.key) {
+          <button
+            type="button"
+            class="agent-item"
+            [class.selected]="isAgentSelected(agent.key)"
+            [class.active]="isAgentActive(agent.key)"
+            [title]="agent.label + (isAgentActive(agent.key) ? ' — currently handling this turn' : '')"
+            (click)="selectAgent(agent.key)"
+          >
+            <span class="mat-icon agent-icon">{{ agent.icon }}</span>
+            <span class="agent-label">{{ agent.label }}</span>
+            @if (isAgentActive(agent.key)) {
+              <span class="agent-dot" aria-hidden="true"></span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
 </aside>
 
 <!-- ── Reusable conversation item template ── -->

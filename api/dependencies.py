@@ -94,6 +94,8 @@ async def _build_initial_state(query: UserChatQuery) -> dict:
         "location": query.location,
         # ── Service line — drives service-line-aware personalisation ──
         "service_line": query.service_line,
+        # ── Soft routing hint from the UI agent tab (None = auto) ──
+        "preferred_agent": query.preferred_agent,
     }
 
 

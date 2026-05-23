@@ -188,6 +188,31 @@ class SupervisorGraph:
                 "does NOT change routing decisions or the direct response."
             )))
 
+        # ── Inject preferred-agent soft hint from the UI tab selector ──
+        # Strong prior: if the user picked a specific agent tab the supervisor
+        # should honour it unless the query is clearly out of that agent's
+        # domain. Null = current auto-routing, no hint injected.
+        preferred_agent = (state.get("preferred_agent") or "").strip().lower()
+        _AGENT_HINT_MAP = {
+            "rag": "rag_graph",
+            "lms": "lms_agent",
+            "expense": "expense_agent",
+            "scorecard": "scorecard_agent",
+        }
+        hinted = _AGENT_HINT_MAP.get(preferred_agent)
+        if hinted:
+            from langchain_core.messages import SystemMessage as _SM
+            trimmed_messages.append(_SM(content=(
+                f"ROUTING HINT FROM USER: the user explicitly selected the "
+                f"'{preferred_agent}' tab in the UI, which corresponds to "
+                f"`{hinted}`. Treat this as a STRONG prior — route to "
+                f"`{hinted}` unless the current query is clearly out of "
+                "that agent's domain (e.g. user picked 'expense' but is "
+                "asking a policy/HR question). When in doubt, honour the "
+                "user's choice. This hint does NOT change RBAC checks or "
+                "the RESPOND fallback for greetings / small-talk."
+            )))
+
         # Replace messages in state copy for this LLM call only
         trimmed_state = {**state, "messages": trimmed_messages, "summary": updated_summary}
 
