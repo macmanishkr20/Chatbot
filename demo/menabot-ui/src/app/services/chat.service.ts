@@ -3,6 +3,8 @@ import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import {
   ChatMessage,
+  ChartEvent,
+  ChartSpec,
   Citation,
   Conversation,
   DeepSearchEvent,
@@ -336,6 +338,17 @@ export class ChatService {
               const parsed = JSON.parse(content);
               if (typeof parsed === 'string') content = parsed;
             } catch { /* keep as-is */ }
+            let chart: ChartSpec | undefined;
+            if (stored.ChartSpec) {
+              try {
+                const parsedChart = typeof stored.ChartSpec === 'string'
+                  ? JSON.parse(stored.ChartSpec)
+                  : stored.ChartSpec;
+                if (parsedChart && typeof parsedChart === 'object' && parsedChart.data) {
+                  chart = parsedChart as ChartSpec;
+                }
+              } catch { /* ignore malformed chart spec */ }
+            }
             msgs.push({
               id: this.generateId(),
               role: 'assistant',
@@ -343,6 +356,7 @@ export class ChatService {
               messageId: stored.MessageId || undefined,
               citations: this.parseCitations(content),
               timestamp: new Date(stored.CreatedAt),
+              ...(chart ? { chart } : {}),
             });
           }
         }
@@ -574,6 +588,15 @@ export class ChatService {
         if ((valid as string[]).includes(rd.agent)) {
           this.activeAgent.set(rd.agent as AgentKey);
         }
+        break;
+      }
+
+      case 'chart': {
+        const ce = event as ChartEvent;
+        if (!ce.spec) break;
+        this.messages.update(msgs =>
+          msgs.map(m => (m.id === assistantId ? { ...m, chart: ce.spec } : m))
+        );
         break;
       }
 

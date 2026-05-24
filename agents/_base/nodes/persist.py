@@ -208,6 +208,9 @@ async def persist_node(state: RAGState) -> dict:
 
         # Save AI content to SQL
         ai_content = state.get("ai_content") or ""
+        chart_spec = state.get("chart_spec")
+        if chart_spec:
+            app_query.chart_spec = chart_spec
         if ai_content:
             try:
                 await _save_ai_content(ai_content, app_query, scc)

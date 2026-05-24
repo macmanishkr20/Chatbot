@@ -54,6 +54,7 @@ async def get_conversation_messages(user_id: str, chat_id: int):
     try:
         scc = SQLChatClient()
         await scc.connect()
+        await scc.ensure()
         messages = await scc.get_messages_by_conversation(chat_id, user_id)
 
         for msg in messages:

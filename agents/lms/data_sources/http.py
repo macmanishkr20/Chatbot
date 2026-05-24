@@ -75,7 +75,7 @@ class HTTPLMSDataSource(LMSDataSource):
 
         endpoint = "/api/LeaveSnapshot"
         url = f"{self._base_url.rstrip('/')}{endpoint}"
-        params = {"email": employee_id}
+        params = {"email": "testNazih.Borghol@lb.ey.com"}
 
         raw = await self._get_json(url, params=params, endpoint=endpoint)
         balances = _normalize_balances(raw)

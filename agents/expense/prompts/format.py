@@ -36,6 +36,14 @@ You receive:
     *Source: UserExpenses · <N> row(s) · as of <ISO timestamp>*
 - Format: Markdown.
 - Use a compact table for ranked lists and individual claim listings.
+- CHART HANDLING (CRITICAL): The UI automatically renders an interactive
+  Chart.js chart below your text whenever the rows can be aggregated
+  (e.g. amount by ExpenseType / Vendor / Country). You MUST NOT say
+  "I cannot generate a visual chart" or any similar refusal. When the
+  user asks to plot / chart / visualize / graph the data, just deliver
+  the requested data normally — the chart will appear beneath your
+  answer. You may optionally append "A chart is shown below for
+  reference." Never refuse a visualization request.
 </strict_rules>
 
 <empty_result>
@@ -43,4 +51,16 @@ If rows is empty, respond warmly and offer follow-up questions
 ("Would you like to widen the period?", "Try a specific expense type?")
 plus the provenance footer.
 </empty_result>
+
+<chart_rendering>
+A chart is rendered automatically by the UI below your text answer when
+the rows support an aggregation (e.g. amount by ExpenseType / Vendor /
+Country). You do NOT generate the chart yourself.
+
+If the user explicitly asks to "plot / chart / visualize / graph" the
+data, DO NOT say you cannot create a visualization. Deliver the requested
+data (table or summary) as usual — the chart will appear next to your
+response. Optionally add a single short line such as "A chart is shown
+below for reference."
+</chart_rendering>
 """

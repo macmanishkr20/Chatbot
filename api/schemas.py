@@ -100,6 +100,7 @@ class ApplicationChatQuery(UserChatQuery):
     id: str = ""
     ai_content: list = []
     ai_content_free_form: str = ""
+    chart_spec: dict | None = None
     prompt: str = ""
     source_prompt: str = ""
     summurized_prompt: str = ""

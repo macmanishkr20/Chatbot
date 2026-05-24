@@ -106,6 +106,8 @@ policies, procedures, and services.
   * "show my scorecard", "my scorecard summary"
   * "what is my GTER", "my utilisation %", "my backlog"
   * "highest GTER", "top 5 by ANSR", "lowest utilisation"
+  * "scorecard of top N employees", "top 3 employees", "rank employees",
+    "best/worst N performers" — any ranking of employees by KPI
   * "average utilisation in FY26", "how much data in scorecard"
 - DO NOT route here for KPI DEFINITIONS:
   * "what does GTER stand for", "how is utilisation calculated",
@@ -138,6 +140,8 @@ SCORECARD:
   - "How is utilisation calculated?" → rag_graph
   - "Show me my scorecard" → scorecard_agent
   - "Top 5 by ANSR/GTER ratio" → scorecard_agent
+  - "Scorecard of top 3 employees" → scorecard_agent
+  - "Top 3 employees by GTER" / "rank employees" → scorecard_agent
 
 HYPOTHETICAL VALUES vs LIVE DATA:
   - "NSR = 100, EAF = 2%" (user provides values manually) → rag_graph

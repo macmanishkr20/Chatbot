@@ -76,11 +76,34 @@ export interface RoutingDecisionEvent {
   raw: string;
 }
 
+/** Chart.js-compatible spec emitted by agent format nodes (LMS/Expense/Scorecard). */
+export interface ChartSpec {
+  type: 'bar' | 'pie' | 'line' | 'doughnut';
+  title?: string;
+  data: {
+    labels: string[];
+    datasets: {
+      label?: string;
+      data: number[];
+      backgroundColor?: string | string[];
+      borderColor?: string | string[];
+    }[];
+  };
+  options?: Record<string, unknown>;
+}
+
+export interface ChartEvent {
+  type: 'chart';
+  node: string;
+  spec: ChartSpec;
+}
+
 export type SSEEvent =
   | ThoughtEvent
   | ContentEvent
   | DeepSearchEvent
   | RoutingDecisionEvent
+  | ChartEvent
   | FinalEvent;
 
 /** Suggestive action button from the Supervisor. */
@@ -144,6 +167,8 @@ export interface ChatMessage {
   isEditing?: boolean;
   editText?: string;
   citations?: Citation[];
+  /** Optional Chart.js spec rendered below the message body. */
+  chart?: ChartSpec;
 }
 
 /** Conversation session from /conversations endpoint. */
@@ -168,6 +193,7 @@ export interface StoredMessage {
   SourcePrompt: string;
   AiContentFreeForm: string;
   SummarizedContent: string;
+  ChartSpec?: string | ChartSpec | null;
   CreatedAt: string;
 }
 

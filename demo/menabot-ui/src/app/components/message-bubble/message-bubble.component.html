@@ -56,6 +56,11 @@
         <div class="assistant-content" [class.streaming]="message().isStreaming" [innerHTML]="displayContent | markdown"></div>
       }
 
+      <!-- Chart visualisation (LMS / Expense / Scorecard) -->
+      @if (isBot && message().chart && !message().isStreaming) {
+        <app-chart-card [spec]="message().chart!" />
+      }
+
       <!-- Streaming indicator -->
       @if (message().isStreaming && !message().content) {
         <div class="streaming-indicator">

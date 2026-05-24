@@ -50,6 +50,15 @@ User: "What is my leave balance?"
 User: "How many annual leaves do I have left?"
 → {"sub_intent": "balance", "leave_type": "Annual", "status_filter": null, "rationale": "balance with explicit Annual filter"}
 
+User: "Plot a chart of my leave balance"
+→ {"sub_intent": "balance", "leave_type": null, "status_filter": null, "rationale": "visualization request maps to balance"}
+
+User: "Show me a bar chart of my remaining leaves"
+→ {"sub_intent": "balance", "leave_type": null, "status_filter": null, "rationale": "chart of remaining leaves → balance"}
+
+User: "Visualize my annual leave usage"
+→ {"sub_intent": "balance", "leave_type": "Annual", "status_filter": null, "rationale": "visualize Annual usage → balance"}
+
 User: "Show my pending leave applications"
 → {"sub_intent": "applications", "leave_type": null, "status_filter": "Pending", "rationale": "applications list, Pending only"}
 

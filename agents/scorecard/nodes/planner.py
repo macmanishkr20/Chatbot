@@ -46,6 +46,24 @@ _DEFAULT_VIEW_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Ranking / aggregation cues that disqualify the single-row default-view
+# fast path. If the user is asking for top-N, bottom-N, "highest", a sum
+# over a group, etc., we MUST go through the LLM planner so it can extract
+# the correct limit, ordering, and intent.
+_RANKING_RE = re.compile(
+    r"\b("
+    r"top\s*\d+|top\s+\w+|bottom\s*\d+|bottom\s+\w+|"
+    r"highest|lowest|best|worst|"
+    r"rank(?:ed|ing)?|leader\s*board|leaderboard|"
+    r"compare|comparison|versus|vs\.?|"
+    r"by\s+(?:gter|ter|ansr|margin|pipeline|sales|utili[sz]ation|country|region|rank|role)|"
+    r"per\s+employee|per\s+country|per\s+region|"
+    r"sum\s+of|total\s+of|average|avg|mean|"
+    r"group\s+by|breakdown"
+    r")\b",
+    re.IGNORECASE,
+)
+
 
 def _default_view_plan() -> QueryPlan:
     """Hard-coded plan that matches the reference scorecard image."""
@@ -93,7 +111,14 @@ async def scorecard_planner_node(state: RAGState) -> dict[str, Any]:
         user_input = (state.get("user_input") or "").strip()
 
         # ── Fast path: deterministic default-view ──
-        if user_input and _DEFAULT_VIEW_RE.search(user_input):
+        # Skip when the query also contains ranking / aggregation cues so
+        # "scorecard of top 3 employees" is routed to the LLM planner that
+        # can extract limit=3 and intent="rank".
+        if (
+            user_input
+            and _DEFAULT_VIEW_RE.search(user_input)
+            and not _RANKING_RE.search(user_input)
+        ):
             plan = _default_view_plan()
             record_event("scorecard.plan", {"path": "default_view"})
             return {"scorecard_plan": plan.model_dump()}

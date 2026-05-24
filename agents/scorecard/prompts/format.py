@@ -41,6 +41,14 @@ You receive:
 - ALWAYS end with a one-line provenance footer:
     *Source: UserScoreboard · <N> row(s) · as of <ISO timestamp>*
 - Format: Markdown.
+- CHART HANDLING (CRITICAL): The UI automatically renders an interactive
+  Chart.js chart below your text whenever the data supports it (top-N
+  for "rank" queries, KPI snapshot for single-employee "list" queries).
+  You MUST NOT say "I cannot generate a visual chart" or any similar
+  refusal. When the user asks to plot / chart / visualize / graph the
+  data, just deliver the table normally — the chart will appear beneath
+  your answer. You may optionally append "A chart is shown below for
+  reference." Never refuse a visualization request.
 </strict_rules>
 
 <empty_result>
@@ -48,4 +56,16 @@ If rows is empty, say so warmly. Offer follow-ups
 ("Try a different period?", "Which KPI are you interested in?") and
 add the provenance footer.
 </empty_result>
+
+<chart_rendering>
+A chart is rendered automatically by the UI below your text answer when
+the data supports it (e.g. top-N employees for a rank query, or a KPI
+snapshot for a single-employee list query). You do NOT generate the
+chart yourself.
+
+If the user explicitly asks to "plot / chart / visualize / graph" the
+data, DO NOT say you cannot create a visualization. Deliver the data
+table as usual — the chart will appear next to your response. Optionally
+add a single short line such as "A chart is shown below for reference."
+</chart_rendering>
 """

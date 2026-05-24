@@ -1,0 +1,16 @@
+@if (specSignal()) {
+  <div class="chart-card">
+    @if (title()) {
+      <div class="chart-title">{{ title() }}</div>
+    }
+    <div class="chart-canvas-wrap">
+      <canvas
+        baseChart
+        [type]="chartType()"
+        [data]="chartData()"
+        [options]="chartOptions()"
+        [plugins]="plugins()"
+      ></canvas>
+    </div>
+  </div>
+}

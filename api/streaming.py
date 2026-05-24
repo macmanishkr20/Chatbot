@@ -214,6 +214,21 @@ async def _stream_graph(state: dict, config: dict, thread_id: str):
                             "content": fmt_content,
                             "node": node,
                         })
+                    # Optional chart spec from the format node
+                    chart_spec = node_data.get("chart_spec")
+                    if not chart_spec:
+                        # Fallback: nested under the agent's result dict
+                        for k in ("lms_result", "expense_result", "scorecard_result"):
+                            agent_res = node_data.get(k)
+                            if isinstance(agent_res, dict) and agent_res.get("chart_spec"):
+                                chart_spec = agent_res["chart_spec"]
+                                break
+                    if chart_spec:
+                        yield sse_format({
+                            "type": "chart",
+                            "node": node,
+                            "spec": chart_spec,
+                        })
 
                 # ── Multi-function search: thought event for deep search ──
                 # Status messages are delivered in real-time via the

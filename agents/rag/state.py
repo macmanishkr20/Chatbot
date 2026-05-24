@@ -121,6 +121,11 @@ class RAGState(TypedDict, total=False):
     lms_result: dict | None
     lms_sub_intent: str | None     # "balance" | "applications" | "approvals" | "unknown"
 
+    # Optional Chart.js-compatible spec for visualisations (LMS / Expense /
+    # Scorecard). Emitted by the relevant format node when the data shape
+    # supports a meaningful chart; surfaced to the UI as a 'chart' SSE event.
+    chart_spec: dict | None
+
     # ── Expense & Scorecard (predicate-planner agents) ──
     # User's GUI (Employee ID); from frontend, mandatory.
     # Drives row-level security: non-admin ranks see only their own GUI.

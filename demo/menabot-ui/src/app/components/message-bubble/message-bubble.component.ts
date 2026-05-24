@@ -6,6 +6,7 @@ import { MarkdownPipe } from '../../pipes/markdown.pipe';
 import { ThinkingPanelComponent } from '../thinking-panel/thinking-panel.component';
 import { DeepSearchPanelComponent } from '../deep-search-panel/deep-search-panel.component';
 import { SuggestiveActionsComponent } from '../suggestive-actions/suggestive-actions.component';
+import { ChartCardComponent } from '../chart-card/chart-card.component';
 import { ChatService } from '../../services/chat.service';
 import { ExportService } from '../../services/export.service';
 import { AuthService } from '../../services/auth.service';
@@ -21,6 +22,7 @@ import { FeedbackModalComponent } from '../feedback-modal/feedback-modal.compone
     ThinkingPanelComponent,
     DeepSearchPanelComponent,
     SuggestiveActionsComponent,
+    ChartCardComponent,
     FeedbackModalComponent,
   ],
   templateUrl: './message-bubble.component.html',

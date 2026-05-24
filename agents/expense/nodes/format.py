@@ -22,6 +22,7 @@ from core.config import (
     AZURE_OPENAI_ENDPOINT,
     AZURE_OPENAI_KEY,
     AZURE_OPENAI_TEMPERATURE,
+    CHART_ENABLED_EXPENSE,
     MAX_TOKENS,
 )
 from core.rbac import can_query_other_gui
@@ -29,6 +30,174 @@ from core.telemetry import get_tracer_span, record_event
 from infrastructure.openai.client import get_llm_model
 
 logger = logging.getLogger(__name__)
+
+
+# EY palette — primary first, secondary fills following.
+_EY_PALETTE = [
+    "#ffe600", "#1a1a24", "#2e2e38", "#747480",
+    "#ff9831", "#35a4e8", "#168736", "#c981b2",
+    "#b9251c", "#724bc3", "#42c9c2", "#ffb46a",
+]
+
+
+_REFUSAL_PATTERNS = (
+    "cannot generate", "can't generate", "unable to generate",
+    "i cannot create", "i can't create", "i am unable to create",
+    "i cannot plot", "i can't plot", "i am unable to plot",
+    "cannot directly generate", "cannot render", "unable to render",
+    "within this interface", "in this interface", "charting tools like excel",
+)
+
+
+def _looks_like_refusal(text: str) -> bool:
+    t = (text or "").lower()
+    return any(p in t for p in _REFUSAL_PATTERNS)
+
+
+def _detect_chart_type(user_input: str) -> str | None:
+    """Return explicit user-requested chart type, or None for auto-pick."""
+    q = (user_input or "").lower()
+    if "doughnut" in q or "donut" in q:
+        return "doughnut"
+    if "pie" in q:
+        return "pie"
+    if "line" in q or "trend" in q:
+        return "line"
+    if "bar" in q:
+        return "bar"
+    return None
+
+
+def _pick_dimension(rows: list[dict]) -> str | None:
+    """Prefer ExpenseType, then ExpenseSubType1, Vendor, CountryName."""
+    if not rows:
+        return None
+    for key in ("ExpenseType", "ExpenseSubType1", "Vendor", "CountryName", "EmployeeName"):
+        if any(key in r and r.get(key) not in (None, "") for r in rows):
+            return key
+    return None
+
+
+def _pick_measure(rows: list[dict]) -> str | None:
+    if not rows:
+        return None
+    for key in ("ReimbursementAmount", "OriginalReimbursementAmount", "TransactionAmount", "Amount"):
+        if any(key in r and isinstance(r.get(key), (int, float)) for r in rows):
+            return key
+    return None
+
+
+def _build_chart_spec(expense_result: dict, user_input: str = "") -> dict | None:
+    """Aggregate amount-by-category from raw rows.
+
+    Honors user-requested chart type (pie/doughnut/line/bar). Falls back to
+    pie when ≤6 slices, else bar. Returns None when data does not support
+    a meaningful chart.
+    """
+    if not CHART_ENABLED_EXPENSE or not expense_result.get("ok"):
+        return None
+    rows = expense_result.get("rows") or []
+    if not rows:
+        return None
+
+    dim = _pick_dimension(rows)
+    measure = _pick_measure(rows)
+    if not dim or not measure:
+        return None
+
+    totals: dict[str, float] = {}
+    for r in rows:
+        label = str(r.get(dim) or "Unspecified")
+        try:
+            val = float(r.get(measure) or 0)
+        except (TypeError, ValueError):
+            continue
+        totals[label] = totals.get(label, 0.0) + val
+
+    totals = {k: v for k, v in totals.items() if v != 0}
+    if len(totals) < 2:
+        return None
+
+    sorted_items = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    if len(sorted_items) > 8:
+        head, tail = sorted_items[:7], sorted_items[7:]
+        sorted_items = head + [("Other", sum(v for _, v in tail))]
+
+    labels = [k for k, _ in sorted_items]
+    data = [round(v, 2) for _, v in sorted_items]
+    colors = [_EY_PALETTE[i % len(_EY_PALETTE)] for i in range(len(labels))]
+
+    requested = _detect_chart_type(user_input)
+    chart_type = requested or ("pie" if len(labels) <= 6 else "bar")
+
+    pretty_dim = {
+        "ExpenseType": "expense type",
+        "ExpenseSubType1": "sub-type",
+        "Vendor": "vendor",
+        "CountryName": "country",
+        "EmployeeName": "employee",
+    }.get(dim, dim)
+    title = f"{measure} by {pretty_dim}"
+
+    if chart_type in ("pie", "doughnut"):
+        return {
+            "type": chart_type,
+            "title": title,
+            "data": {
+                "labels": labels,
+                "datasets": [{"label": measure, "data": data, "backgroundColor": colors}],
+            },
+            "options": {"responsive": True},
+        }
+    if chart_type == "line":
+        return {
+            "type": "line",
+            "title": title,
+            "data": {
+                "labels": labels,
+                "datasets": [{
+                    "label": measure,
+                    "data": data,
+                    "borderColor": "#ffe600",
+                    "backgroundColor": "rgba(255,230,0,0.2)",
+                    "tension": 0.3,
+                    "fill": False,
+                }],
+            },
+            "options": {"responsive": True},
+        }
+    return {
+        "type": "bar",
+        "title": title,
+        "data": {
+            "labels": labels,
+            "datasets": [{"label": measure, "data": data, "backgroundColor": colors}],
+        },
+        "options": {"indexAxis": "y", "responsive": True},
+    }
+
+
+def _deterministic_expense_table(rows: list[dict]) -> str:
+    """Fallback markdown summary when LLM refuses a chart request."""
+    if not rows:
+        return "No expense rows to display."
+    dim = _pick_dimension(rows) or "ExpenseType"
+    measure = _pick_measure(rows) or "ReimbursementAmount"
+    totals: dict[str, float] = {}
+    for r in rows:
+        label = str(r.get(dim) or "Unspecified")
+        try:
+            val = float(r.get(measure) or 0)
+        except (TypeError, ValueError):
+            continue
+        totals[label] = totals.get(label, 0.0) + val
+    items = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    lines = ["Here is your expense breakdown:", "",
+             f"| {dim} | {measure} |", "|---|---:|"]
+    for k, v in items:
+        lines.append(f"| {k} | {v:,.2f} |")
+    lines += ["", "A chart is shown below for reference."]
+    return "\n".join(lines)
 
 
 def _build_llm() -> AzureChatOpenAI:
@@ -124,9 +293,22 @@ async def expense_format_node(state: RAGState) -> dict:
             "expense.format",
             {"path": "ok", "rowcount": result.get("rowcount"), "tokens_out": len(ai_content)},
         )
-        return {
+        user_input = state.get("user_input") or ""
+        chart_spec = _build_chart_spec(result, user_input)
+
+        if chart_spec is not None and _looks_like_refusal(ai_content):
+            logger.warning("Expense LLM refused chart request; substituting deterministic table.")
+            ai_content = _deterministic_expense_table(result.get("rows") or [])
+            response = AIMessage(content=ai_content)
+            record_event("expense.format", {"path": "chart_refusal_override"})
+
+        out: dict = {
             "ai_content": ai_content,
             "is_free_form": True,
             "messages": [response],
             "events": [],
         }
+        if chart_spec is not None:
+            out["expense_result"] = {**result, "chart_spec": chart_spec}
+            out["chart_spec"] = chart_spec
+        return out

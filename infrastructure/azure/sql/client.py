@@ -184,6 +184,14 @@ class SQLChatClient:
                         ALTER TABLE ChatMessages ADD SourcePrompt NVARCHAR(MAX) NULL
                     """
                 )
+                # Migration: add ChartSpec column for persisting Chart.js specs alongside
+                # the assistant message so charts survive history reload.
+                cursor.execute(
+                    """
+                    IF COL_LENGTH('ChatMessages', 'ChartSpec') IS NULL
+                        ALTER TABLE ChatMessages ADD ChartSpec NVARCHAR(MAX) NULL
+                    """
+                )
                 # Migration: add ChatSessionId to existing Conversations tables
                 cursor.execute(
                     """
@@ -400,16 +408,20 @@ class SQLChatClient:
             conn = self._get_connection()
             cursor = conn.cursor()
             print("[LOG]----app_query.ai_content_free_form: ", app_query.ai_content_free_form, flush=True)
+            chart_spec = getattr(app_query, "chart_spec", None)
+            chart_json = json.dumps(chart_spec) if chart_spec else None
             try:
                 cursor.execute(
                     """
                     UPDATE ChatMessages
                     SET AiContentFreeForm = ?,
-                        SourcePrompt      = ?
+                        SourcePrompt      = ?,
+                        ChartSpec         = ?
                     WHERE Id = ?
                     """,
                     json.dumps(app_query.ai_content_free_form),
                     app_query.prompt or app_query.user_input,
+                    chart_json,
                     app_query.id,
                 )
                 conn.commit()
@@ -456,7 +468,7 @@ class SQLChatClient:
                     """
                     SELECT cm.Id, cm.ConversationSessionId, cm.MessageId, cm.UserId,
                            cm.UserPrompt, cm.SourcePrompt, cm.AiContentFreeForm,
-                           cm.SummarizedContent, cm.CreatedAt
+                           cm.SummarizedContent, cm.ChartSpec, cm.CreatedAt
                     FROM ChatMessages cm
                     INNER JOIN Conversations c ON c.Id = cm.ConversationSessionId
                     WHERE cm.ConversationSessionId = ? AND c.UserId = ?
